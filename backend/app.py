@@ -6,7 +6,7 @@ import subprocess
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -196,6 +196,99 @@ def list_chunks(job_id: str):
         for item in files
     ]}
 
+
+
+def mix_one_chunk(video_path: Path, voice_path: Path, output_path: Path, keep_original_audio: bool):
+    """Mux one supplied Khmer voice track with its matching video chunk."""
+    if keep_original_audio:
+        graph = "[0:a]volume=0.18[original];[1:a]volume=1.0[voice];[original][voice]amix=inputs=2:duration=longest:dropout_transition=2[aout]"
+        cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(video_path),
+               "-i", str(voice_path), "-filter_complex", graph, "-map", "0:v:0",
+               "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+               "-shortest", str(output_path)]
+    else:
+        cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(video_path),
+               "-i", str(voice_path), "-map", "0:v:0", "-map", "1:a:0",
+               "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(output_path)]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=2 * 60 * 60)
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr[-2000:] or "FFmpeg audio mix failed")
+
+
+@app.post("/api/jobs/{job_id}/export", status_code=202)
+async def export_dubbed_video(
+    job_id: str,
+    voice_segments: List[UploadFile] = File(..., description="One Khmer audio file per video chunk, in chunk order"),
+    keep_original_audio: bool = Form(False),
+):
+    """Mix supplied Khmer voice tracks into prepared chunks and export an MP4."""
+    job = get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    if job["status"] != "prepared":
+        raise HTTPException(409, "Video must be prepared before export")
+    chunks_dir = JOBS_DIR / job_id / "chunks"
+    chunks = sorted(chunks_dir.glob("part_*.mp4"))
+    if not chunks:
+        raise HTTPException(409, "No prepared video chunks found")
+    if len(voice_segments) != len(chunks):
+        raise HTTPException(400, f"Expected {len(chunks)} voice segments in chunk order")
+    allowed = {".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac"}
+    export_dir = JOBS_DIR / job_id / "export"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    mixed = []
+    try:
+        for i, (chunk, upload) in enumerate(zip(chunks, voice_segments)):
+            suffix = Path(upload.filename or "").suffix.lower()
+            if suffix not in allowed:
+                raise HTTPException(415, f"Unsupported audio format for segment {i + 1}")
+            voice_path = export_dir / f"voice_{i:04d}{suffix}"
+            output_path = export_dir / f"dubbed_{i:04d}.mp4"
+            with voice_path.open("wb") as target:
+                while True:
+                    data = await upload.read(1024 * 1024)
+                    if not data:
+                        break
+                    target.write(data)
+            if voice_path.stat().st_size == 0:
+                raise HTTPException(400, f"Voice segment {i + 1} is empty")
+            mix_one_chunk(chunk, voice_path, output_path, keep_original_audio)
+            mixed.append(output_path)
+        concat = export_dir / "concat.txt"
+        concat.write_text("".join("file '" + p.name + "'\\n" for p in mixed), encoding="utf-8")
+        final_path = export_dir / "khmer-dubbed.mp4"
+        result = subprocess.run(
+            ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat",
+             "-safe", "0", "-i", str(concat), "-c", "copy", str(final_path)],
+            capture_output=True, text=True, timeout=6 * 60 * 60, cwd=str(export_dir))
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr[-2000:] or "FFmpeg concat failed")
+        update_job(job_id, status="exported", completed_chunks=len(chunks),
+                   message="បានបង្កើត MP4 ដាក់សំឡេងខ្មែររួចរាល់")
+        return {"job_id": job_id, "status": "exported",
+                "file": str(final_path.relative_to(DATA_DIR)),
+                "chunks_exported": len(chunks),
+                "note": "Voice segments are supplied by the caller; AI TTS and music separation are not included."}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        update_job(job_id, status="failed", message=str(exc)[:2000])
+        raise HTTPException(500, f"Export failed: {str(exc)[:1000]}")
+    finally:
+        for upload in voice_segments:
+            await upload.close()
+
+
+@app.get("/api/jobs/{job_id}/export")
+def export_status(job_id: str):
+    job = get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    output = JOBS_DIR / job_id / "export" / "khmer-dubbed.mp4"
+    if not output.exists():
+        raise HTTPException(404, "Export file not found")
+    return {"job_id": job_id, "status": job["status"],
+            "file": str(output.relative_to(DATA_DIR)), "size_bytes": output.stat().st_size}
 
 if __name__ == "__main__":
     import uvicorn
