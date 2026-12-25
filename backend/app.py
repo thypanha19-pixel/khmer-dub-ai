@@ -1,5 +1,6 @@
 import json
 import os
+import asyncio
 import shutil
 import sqlite3
 import subprocess
@@ -10,6 +11,7 @@ from typing import List, Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+import edge_tts
 
 APP_DIR = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv("DATA_DIR", str(APP_DIR / "data"))).resolve()
@@ -289,6 +291,53 @@ def export_status(job_id: str):
         raise HTTPException(404, "Export file not found")
     return {"job_id": job_id, "status": job["status"],
             "file": str(output.relative_to(DATA_DIR)), "size_bytes": output.stat().st_size}
+
+
+TTS_DIR = DATA_DIR / "tts"
+TTS_DIR.mkdir(parents=True, exist_ok=True)
+KHMER_MALE_VOICE = "km-KH-PisethNeural"
+MAX_TTS_CHARS = int(os.getenv("MAX_TTS_CHARS", "3000"))
+
+
+@app.get("/api/tts/voices")
+def tts_voices():
+    return {"voices": [{
+        "id": KHMER_MALE_VOICE,
+        "language": "km-KH",
+        "gender": "male",
+        "display_name": "Piseth",
+        "provider": "Microsoft Edge TTS",
+    }], "selected_voice": KHMER_MALE_VOICE}
+
+
+@app.post("/api/tts", status_code=200)
+async def generate_khmer_speech(text: str = Form(...)):
+    """Convert Khmer text into an MP3 using the fixed Khmer male neural voice."""
+    cleaned = text.strip()
+    if not cleaned:
+        raise HTTPException(400, "Text is required")
+    if len(cleaned) > MAX_TTS_CHARS:
+        raise HTTPException(413, f"Text exceeds {MAX_TTS_CHARS} characters; split it into smaller parts")
+    output = TTS_DIR / f"{uuid.uuid4().hex}.mp3"
+    try:
+        communicate = edge_tts.Communicate(cleaned, KHMER_MALE_VOICE)
+        await asyncio.wait_for(communicate.save(str(output)), timeout=180)
+        if not output.exists() or output.stat().st_size == 0:
+            raise RuntimeError("TTS provider returned an empty audio file")
+        return FileResponse(
+            path=str(output), media_type="audio/mpeg",
+            filename="khmer-male-piseth.mp3",
+            headers={"X-TTS-Voice": KHMER_MALE_VOICE},
+        )
+    except asyncio.TimeoutError:
+        output.unlink(missing_ok=True)
+        raise HTTPException(504, "Khmer TTS request timed out; try a shorter text segment")
+    except HTTPException:
+        output.unlink(missing_ok=True)
+        raise
+    except Exception as exc:
+        output.unlink(missing_ok=True)
+        raise HTTPException(502, f"Khmer TTS provider error: {str(exc)[:500]}")
 
 if __name__ == "__main__":
     import uvicorn
