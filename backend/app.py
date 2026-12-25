@@ -255,7 +255,7 @@ async def export_dubbed_video(
             mix_one_chunk(chunk, voice_path, output_path, keep_original_audio)
             mixed.append(output_path)
         concat = export_dir / "concat.txt"
-        concat.write_text("".join("file '" + p.name + "'\\n" for p in mixed), encoding="utf-8")
+        concat.write_text("".join("file '" + p.name + "'\n" for p in mixed), encoding="utf-8")
         final_path = export_dir / "khmer-dubbed.mp4"
         result = subprocess.run(
             ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat",
