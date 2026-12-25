@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: khmer-dub-ai-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATA_DIR
+        value: /tmp/khmer-dub-ai-data
+      - key: MAX_UPLOAD_BYTES
+        value: "1073741824"
