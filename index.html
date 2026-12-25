@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khmer Dub AI</title>
+<style>
+:root{--bg:#0b1020;--panel:#141d32;--panel2:#1b2942;--text:#f5f7fb;--muted:#aab6ca;--accent:#7c9cff;--line:#2b3a55}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#111c31);color:var(--text);font:16px system-ui,"Noto Sans Khmer",sans-serif}
+main{max-width:980px;margin:auto;padding:28px 18px 60px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#7c9cff,#a78bfa);display:grid;place-items:center;font-size:24px}
+h1{font-size:27px;margin:0}.sub{color:var(--muted);margin:4px 0 24px}.hero{padding:26px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,#192947,#172139);margin:22px 0}
+h2{font-size:20px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+label{display:block;font-weight:650;margin:12px 0 7px}input,select,textarea{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:#0e1729;color:var(--text);font:inherit}
+input[type=file]{padding:15px;border-style:dashed}button{border:0;border-radius:12px;background:var(--accent);color:#081126;font-weight:750;padding:13px 18px;font:inherit;cursor:pointer}button.secondary{background:#263653;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.hint,.status{color:var(--muted);font-size:14px;line-height:1.6}.pill{display:inline-block;background:#233657;color:#cbd8ff;border-radius:30px;padding:5px 10px;font-size:12px;margin:4px 4px 4px 0}
+.progress{height:9px;background:#263653;border-radius:20px;overflow:hidden;margin:12px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,#7c9cff,#a78bfa);transition:width .3s}
+.check{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px;margin-top:12px}.check input{width:auto}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="logo">🇰🇭</div><div><h1>KHMER DUB AI</h1><div class="status">វេទិកាបញ្ចូលសម្លេងនិយាយភាសាខ្មែរ</div></div></div>
+  <section class="hero">
+    <span class="pill">AI Translation</span><span class="pill">Khmer Voice</span><span class="pill">Long Video Workflow</span>
+    <h2 style="font-size:25px;margin-top:12px">បម្លែងរឿងចិនទៅជាសម្លេងខ្មែរ</h2>
+    <div class="status">បញ្ចូលវីដេអូ → បកប្រែអត្ថបទ → ជ្រើសសម្លេង → រៀបចំសម្រាប់បង្កើតវីដេអូដែលមានសម្លេងខ្មែរ។</div>
+  </section>
+
+  <section class="card">
+    <h2>១. បញ្ចូលវីដេអូ</h2>
+    <label for="video">ជ្រើសរើសឯកសារវីដេអូ</label>
+    <input id="video" type="file" accept="video/*">
+    <p class="hint" id="fileInfo">គាំទ្រឯកសារ MP4, MOV និងទម្រង់វីដេអូទូទៅ។</p>
+    <div class="grid">
+      <div><label for="source">ភាសាដើម</label><select id="source"><option>ចិន</option><option>អង់គ្លេស</option><option>វៀតណាម</option><option>ភាសាផ្សេងៗ</option></select></div>
+      <div><label for="target">ភាសាសម្លេងថ្មី</label><select id="target"><option>ខ្មែរ</option></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>២. ការបកប្រែ និងសម្លេង</h2>
+    <div class="grid">
+      <div><label for="voice">ជ្រើសរើសសម្លេង</label><select id="voice"><option value="male">សម្លេងប្រុស</option><option value="female">សម្លេងស្រី</option><option value="multi">សម្លេងច្រើនតួ (ប្រុស/ស្រី)</option></select></div>
+      <div><label for="style">របៀបនិយាយ</label><select id="style"><option>ធម្មជាតិ / និយាយច្បាស់</option><option>សំឡេងអ្នកនិទានរឿង</option><option>សំឡេងស្ងប់ស្ងាត់</option><option>សំឡេងមានអារម្មណ៍</option></select></div>
+    </div>
+    <label for="notes">ការណែនាំបន្ថែម (មិនចាំបាច់)</label>
+    <textarea id="notes" rows="3" placeholder="ឧ. រក្សាឈ្មោះតួអង្គឱ្យដូចដើម និងនិយាយឱ្យស្រួលស្តាប់..."></textarea>
+    <div class="check"><input type="checkbox" id="replace" checked><label for="replace" style="margin:0;font-weight:400">ប្រើសម្លេងខ្មែរជំនួសសម្លេងនិយាយដើម</label></div>
+    <div class="check"><input type="checkbox" id="music" checked><label for="music" style="margin:0;font-weight:400">រក្សាសម្លេងភ្លេង និងបរិយាកាសផ្ទៃខាងក្រោយ ប្រសិនបើអាចធ្វើបាន</label></div>
+  </section>
+
+  <section class="card">
+    <h2>៣. គាំទ្រវីដេអូវែង ២ ម៉ោងឡើង</h2>
+    <div class="grid">
+      <div><label for="chunk">បែងចែកជាផ្នែកៗ</label><select id="chunk"><option value="10">១០ នាទី / ផ្នែក</option><option value="15" selected>១៥ នាទី / ផ្នែក</option><option value="20">២០ នាទី / ផ្នែក</option><option value="30">៣០ នាទី / ផ្នែក</option></select></div>
+      <div><label for="format">ទម្រង់ឯកសារចេញ</label><select id="format"><option>MP4</option><option>MP3 (សម្លេងតែប៉ុណ្ណោះ)</option></select></div>
+    </div>
+    <p class="hint">សម្រាប់វីដេអូវែង ប្រព័ន្ធពេញលេញត្រូវបំបែកការងារជាផ្នែកៗ រក្សាលំដាប់ និងភ្ជាប់សម្លេង/វីដេអូវិញនៅចុងក្រោយ។</p>
+    <div class="actions"><button id="start">រៀបចំការងារ Dubbing</button><button class="secondary" id="reset">សម្អាត</button></div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="status" id="status" aria-live="polite">មិនទាន់មានការងារដំណើរការទេ។</div>
+  </section>
+  <section class="card">
+    <h2>ស្ថានភាពគម្រោង</h2>
+    <p class="hint">នេះជាគំរូផ្ទាំងវេបសាយ (frontend prototype)។ ការបកប្រែ AI, បង្កើតសម្លេងខ្មែរ, កំណត់ពេលសម្លេងឱ្យត្រូវនឹងមាត់តួអង្គ និងនាំចេញ MP4 ត្រូវការភ្ជាប់ server និងសេវា AI/API មុនពេលដំណើរការពិត។</p>
+    <p class="hint">ឯកសារវីដេអូដែលអ្នកជ្រើសនៅទីនេះមិនត្រូវបានផ្ញើទៅ server ទេ។</p>
+  </section>
+  <footer>KHMER DUB AI · Prototype UI</footer>
+</main>
+<script>
+const video=document.getElementById('video'), info=document.getElementById('fileInfo'), status=document.getElementById('status'), bar=document.getElementById('bar');
+video.addEventListener('change',()=>{
+ const f=video.files[0];
+ if(!f){info.textContent='គាំទ្រឯកសារ MP4, MOV និងទម្រង់វីដេអូទូទៅ។';return;}
+ const mb=(f.size/1024/1024).toFixed(1);
+ info.textContent=`បានជ្រើស៖ ${f.name} · ${mb} MB · ត្រូវការពិនិត្យរយៈពេលនៅ server ពេលភ្ជាប់ប្រព័ន្ធពិត។`;
+});
+document.getElementById('start').addEventListener('click',()=>{
+ if(!video.files.length){status.textContent='សូមជ្រើសរើសវីដេអូជាមុនសិន។';return;}
+ status.textContent='បានកំណត់ជម្រើសរួច។ គំរូនេះមិនទាន់ភ្ជាប់ AI server ទេ ដូច្នេះមិនទាន់អាចបង្កើតសម្លេង ឬ MP4 ពិតបានឡើយ។';
+ bar.style.width='8%';
+});
+document.getElementById('reset').addEventListener('click',()=>{
+ video.value='';info.textContent='គាំទ្រឯកសារ MP4, MOV និងទម្រង់វីដេអូទូទៅ។';status.textContent='មិនទាន់មានការងារដំណើរការទេ។';bar.style.width='0%';
+});
+</script>
+</body>
+</html>
