@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from speech import router as speech_router
 from fastapi.middleware.cors import CORSMiddleware
 import edge_tts
@@ -108,7 +109,9 @@ def prepare_chunks(job_id: str, source: Path, chunk_minutes: int):
 
 init_db()
 app = FastAPI(title="Khmer Dub AI API", version="0.1.0",
-              description="Video upload and chunk preparation API. AI transcription, translation and Khmer TTS are not connected yet.")
+              description="Khmer AI SRT and voice generation API.")
+app.include_router(speech_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
